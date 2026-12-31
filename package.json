@@ -1,0 +1,30 @@
+{
+  "name": "readback",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test core/test/*.test.mjs",
+    "dry-run": "node scripts/mainnet-dry-run.mjs",
+    "verify": "node scripts/verify.mjs",
+    "dev": "vite app",
+    "build": "vite build app",
+    "contracts": "cd contracts && forge test",
+    "test:relay": "node --test worker/test/relay.test.mjs",
+    "e2e": "node e2e/run.mjs"
+  },
+  "dependencies": {
+    "@fontsource/b612": "^6.0.0",
+    "@fontsource/b612-mono": "^6.0.0",
+    "qrcode-generator": "^1.4.4",
+    "viem": "^2.40.0",
+    "xlayer-pqc": "file:vendor/xlayer-pqc"
+  },
+  "devDependencies": {
+    "vite": "^7.0.0",
+    "wrangler": "^4.50.0"
+  }
+}
