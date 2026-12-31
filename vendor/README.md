@@ -1,0 +1,1 @@
+`xlayer-pqc` is OKX's own SDK for X Layer's post-quantum precompiles (github.com/okx/xlayer-sdk, folder `pqc/js`, licence MIT OR Apache-2.0), copied unchanged on 31 December 2026 because it is not on npm. Only the files the package lists are here; its tests are in the original repository.
