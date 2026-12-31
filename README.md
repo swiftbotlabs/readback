@@ -80,7 +80,7 @@ Getting paid is free. The payer adds 0.1%, at most 1 dollar per payment, and get
 
 ## What it does not do
 
-- No outside firm has audited it. An independent review and what we changed after it are in [docs/security-review.md](docs/security-review.md). Start with amounts you can afford to lose.
+- No outside firm has audited it. Our internal review, by a reviewer who had not written the code, and what we changed after it are in [docs/security-review.md](docs/security-review.md). Start with amounts you can afford to lose.
 - The contract cannot hear the call. If somebody presses "same words" without calling, the money goes out.
 - Keys live in the browser's storage. Malware on the phone can read them, which is why the paper kit exists.
 - Names on pay links are not checked. Anybody can type "Acme". The call is the check.

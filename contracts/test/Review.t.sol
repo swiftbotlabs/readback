@@ -11,7 +11,7 @@ contract NoReceive {
     function backTo(Readback rb, uint256 id, address to) external { rb.refuseTo(id, to); }
 }
 
-/// The findings of the independent review of 31 December 2026, each as the test that failed before the fix.
+/// The findings of the internal review of 31 December 2026, each as the test that failed before the fix.
 contract ReviewTest is Base {
     address victimWallet = makeAddr("victim wallet");
     address thief = makeAddr("thief wallet");

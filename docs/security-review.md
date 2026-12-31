@@ -1,6 +1,6 @@
 # Security review, 31 December 2026
 
-An independent reviewer who had not written the code went through the contracts, the relay and the page before anything was deployed, with one task: break the promises in the README. It is not an audit by an outside firm.
+This was an internal review. A reviewer on our side who had not written the code went through the contracts, the relay and the page before anything was deployed, with one task: break the promises in the README. Nobody outside our team has audited it.
 
 **Result:** no way was found to send a held payment to a stranger, or to take vault money with an ordinary (ECDSA) key. There were 19 findings. All are fixed as described here.
 
