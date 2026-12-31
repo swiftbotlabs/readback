@@ -1,0 +1,13 @@
+{
+  "name": "readback",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "assets": { "directory": "../app/dist", "binding": "ASSETS", "not_found_handling": "single-page-application", "run_worker_first": ["/api/*"] },
+  "triggers": { "crons": ["17 * * * *"] },
+  "durable_objects": { "bindings": [{ "name": "RELAY", "class_name": "Relay" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Relay"] }],
+  // set by the deploy: the contract's address, our welcome vault, and how much a new card gets (0.0005 OKB)
+  "vars": { "CONTRACT": "", "WELCOME_VAULT": "", "WELCOME_WEI": "500000000000000", "RPC": "https://rpc.xlayer.tech", "RPC2": "https://xlayerrpc.okx.com" }
+  // secrets: RELAY_KEY (pays gas, clerk of the welcome vault), WELCOME_SEED (the welcome vault's ML-DSA-65 approver)
+}
