@@ -1,6 +1,6 @@
 import { h, put, L, action, field, copyBox, qr, toast, strip, waitingWords, wordTiles, wholeWallet, txA, short, walletA, day, say, changed, theirs, quoted } from './ui.js';
 import { rb, state, store, save, read, relay, api, keyFrom, contract, soon, payments, words, isAddress, getAddress, wallets, connect, sleep, money, payerName, speck, tidy } from './lib.js';
-import { phone } from './home.js';
+import { bubble } from './home.js';
 import { payFields, invoiceLink } from './pay.js';
 import { go, every } from './main.js';
 
@@ -46,8 +46,8 @@ function form() {
       h('div', null, h('h2', null, L('What happens next', '接下来')),
         h('p', null, L('Your browser makes a post-quantum key. It stays on this device.', '浏览器会生成一把抗量子密钥，只留在这台设备上。')),
         h('p', null, L('We send your card to X Layer and pay the gas.', '我们把您的收款卡发送到 X Layer,gas 由我们付。')),
-        h('p', null, L('Then we pay you 0.0005 OKB. It waits, and Readback calls: say the three words you see, and the money arrives.', '然后我们付您 0.0005 OKB。它会先等待，Readback 会来电：念出您看到的三个词，钱就到账。')),
-        details(L('I have a card and lost my phone', '我有收款卡，但手机丢了'), recoverForm()))),
+        h('p', null, L('Then we pay you 0.0005 OKB. It waits until you have answered one question, here on this page. No phone rings. Later, people who pay you ask you the same on the phone.', '然后我们付您 0.0005 OKB。它会等您在本页回答一个问题，不会有真的电话。以后付款给您的人会在电话里问同样的问题。')),
+        details(L('I have a pay link and lost my phone or laptop', '我有收款链接，但手机或电脑丢了'), recoverForm()))),
   ];
 }
 const details = (title, ...body) => h('details', null, h('summary', null, title), h('div', null, ...body));
@@ -68,9 +68,9 @@ async function openNow(p) {
 /** Asked for once the link works and the first payment is there. The words leave this device when they are on paper. */
 function paperPanel(card, info) {
   const kit = card.kit.split(' '), ok = h('input', { type: 'checkbox' });
-  const text = () => `Readback paper kit\n${info.name}\nPay link: ${payLink(card.id)}\n\n${kit.map((w, i) => `${i + 1}. ${w}`).join('\n')}\n\nThese 12 words put a new key on your card if this phone is lost.\nAnyone who has them can take over the card. Keep them on paper.\n${location.origin}/me\n`;
+  const text = () => `Readback paper kit\n${info.name}\nPay link: ${payLink(card.id)}\n\n${kit.map((w, i) => `${i + 1}. ${w}`).join('\n')}\n\nThese 12 words put a new key on your card if this device is lost.\nAnyone who has them can take over the card. Keep them on paper.\n${location.origin}/me\n`;
   return h('section', null, h('div.panel', null, h('h2', null, L('One thing left: twelve words on paper', '还差一步：把十二个词写在纸上')),
-    h('p', null, L('If this phone is lost, these words put a new key on your link. Nobody can look them up for you. Do it before larger amounts come in.', '手机丢了，用这些词给链接换新密钥。没有人能替您查到它们。请在收大额款之前完成。')),
+    h('p', null, L('If this device is lost, these words put a new key on your link. Nobody can look them up for you. Do it before larger amounts come in.', '这台设备丢了，用这些词给链接换新密钥。没有人能替您查到它们。请在收大额款之前完成。')),
     details(L('Show the words', '显示这些词'), h('ol.kit', null, kit.map((w) => h('li', null, w))),
       h('div.row', { style: 'margin:0 0 18px' }, h('button.quiet', { type: 'button', onclick: () => { const a = h('a', { href: URL.createObjectURL(new Blob([text()], { type: 'text/plain' })), download: 'readback-paper-kit.txt' }); a.click(); } }, L('Download to print', '下载打印')), h('button.quiet', { type: 'button', onclick: () => print() }, L('Print', '打印'))),
       h('label.check', null, ok, h('span', null, L('I have written them down', '我已经抄好'))),
@@ -114,7 +114,7 @@ function recoverForm() {
       await sleep(30);
       if (info.key !== key.hash) await relay(contract(), rb.recoverCardCall(contract(), k, key, { card: id, nonce: info.nonce }));
       save({ card: { id, seed: key.seed }, rescue: undefined, pendingCard: undefined, welcome: 'done' });
-      toast(L('Your card has a new key. The old phone can no longer change it.', '收款卡已换新密钥，旧手机不能再更改它。'));
+      toast(L('Your card has a new key. The old device can no longer change it.', '收款卡已换新密钥，旧设备不能再更改它。'));
       go('/me');
     })];
 }
@@ -156,7 +156,7 @@ async function board(card) {
     h('section', null, h('h2', null, L('Send an invoice', '发送发票')), invoiceMaker(card.id)),
     h('section', null, h('h2', null, L('Payments to you', '付给您的款')), listBox, details(L('They name a payment number and you do not see it', '对方报了付款编号，但您没看到'), finder(card.id))),
     mine && h('section', null,
-      details(L('Move payouts to another wallet', '更换收款钱包'), h('p', null, L('Signed with this phone\'s post-quantum key. Everybody who pays you will call once more before their next payment.', '用本机的抗量子密钥签名。每位付款人在下次付款前都会再打一次电话。')),
+      details(L('Move payouts to another wallet', '更换收款钱包'), h('p', null, L('Signed with the post-quantum key on this device. Everybody who pays you will call once more before their next payment.', '用本机的抗量子密钥签名。每位付款人在下次付款前都会再打一次电话。')),
         field(L('New wallet', '新钱包'), to), action(L('Move payouts', '更换'), async () => {
           const w = to.value.trim();
           if (!isAddress(w, { strict: false })) return toast(L('This is not a wallet address.', '这不是钱包地址。'), true);
@@ -177,7 +177,7 @@ export function cardFace(id, info, extra) {
 
 // ------------------------------------------- our welcome payment and call
 async function welcome(box, card, refresh) {
-  const seen = (text) => put(box, h('div.call', null, h('div.caller', null, phone(), h('b', null, text))));
+  const seen = (text) => put(box, h('div.call', null, h('div.caller', null, bubble(), h('b', null, text))));
   try {
     seen(L('Your card is open. We are sending your first payment…', '收款卡已开通。我们正在付第一笔款…'));
     let r;
@@ -190,27 +190,32 @@ async function welcome(box, card, refresh) {
     while (others.length < 9) { const w = rb.allWords[crypto.getRandomValues(new Uint32Array(1))[0] % 2048]; if (!others.includes(w)) others.push(w); }
     const pad = h('div.pad'), said = h('div.said'), msg = h('p.hint', null, L('Tap the three words in order.', '按顺序点这三个词。'));
     let mine = [];
+    const asks = (title, text) => h('div.caller', null, bubble(), h('div', null, h('b', null, title), h('div', null, text)));
+    // 1. the question is on this page; 2. the words, alone; 3. the words are covered, and are said from memory
+    const first = () => put(box, h('div.call', null,
+      asks(L(`Waiting for you: ${money(p.token, p.amount)}`, `等您确认：${money(p.token, p.amount)}`), L('Before it leaves, we check that we are paying the right person. We ask here on this page. No phone rings.', '付出之前，我们要确认付对了人。我们就在本页提问，不会有真的电话。')),
+      h('div.row', null, h('button.go', { type: 'button', onclick: show }, L('Show my three words', '显示我的三个词')))));
+    const show = () => put(box, h('div.call', null, h('p', null, L('These are on your page and on ours. A thief with another link would see others.', '这三个词同时在您和我们的页面上。用别的链接的骗子看到的是别的词。')), wordTiles(right), h('p', null, L('Keep them in mind for a moment.', '请记住片刻。')),
+      h('div.row', null, h('button.go', { type: 'button', onclick: ask }, L('I can say them', '我能念出来')))));
     const draw = () => {
       put(said, mine.length ? mine.map((w) => h('span.tile', { style: 'font-size:20px;padding:10px 12px;animation:none' }, w)) : h('span.hint', { style: 'margin:0' }, L('You say…', '您念的是…')));
       put(pad, [...others].sort().map((w) => h('button' + (mine.includes(w) ? '.on' : ''), { type: 'button', onclick: async () => { if (mine.includes(w) || mine.length > 2) return; mine.push(w); draw(); if (mine.length === 3) await answer(); } }, w)));
     };
+    const ask = () => { mine = []; draw(); put(box, h('div.call', null, asks(L('Readback asks', 'Readback 提问'), L('"We are about to pay you. Which three words do you see?"', '“我们正要付款给您。您看到哪三个词？”')), said, pad, msg, h('button.link', { type: 'button', style: 'color:#fff', onclick: show }, L('Look at my words again', '再看一次我的词')))); };
     const answer = async () => {
       msg.textContent = L('Checking your words. Our approver signs with ML-DSA-65…', '正在核对。我们的审批人正用 ML-DSA-65 签名…');
       try {
-        const said = mine.join(' '), key = keyFrom(store().card.seed);
-        const a = await api('answer', { card, words: said, pk: key.pk, sig: rb.answerSig(contract(), key, { card, words: said }) });
+        const said_ = mine.join(' '), key = keyFrom(store().card.seed);
+        const a = await api('answer', { card, words: said_, pk: key.pk, sig: rb.answerSig(contract(), key, { card, words: said_ }) });
         if (a.state === 'paid') {
           save({ welcome: 'done' });
-          put(box, h('div.note.good', { style: 'font-size:19px' }, h('b', null, L(`${money(p.token, p.amount)} are in your wallet.`, `${money(p.token, p.amount)} 已到您的钱包。`)), ' ', L('That was a readback. Next time somebody pays you for the first time, they call you like this.', '这就是一次回读。以后有人第一次付款给您，就会这样打电话来。'), ' ', a.tx && txA(a.tx)));
-        } else if (a.state === 'returned') { save({ welcome: 'done' }); put(box, h('p.note.bad', null, L('Three times wrong, so the money went back. That is what a thief gets. Your card works all the same.', '错了三次，钱已退回。骗子得到的就是这个结果。您的收款卡照常可用。'))); } else {
+          put(box, h('div.note.good', { style: 'font-size:19px' }, h('b', null, L(`${money(p.token, p.amount)} are in your wallet.`, `${money(p.token, p.amount)} 已到您的钱包。`)), ' ', L('That was a readback. The first time somebody pays you, they phone you and ask the same question.', '这就是一次回读。以后有人第一次付款给您，会打电话问同样的问题。'), ' ', a.tx && txA(a.tx)));
+        } else if (a.state === 'returned') { save({ welcome: 'done' }); put(box, h('p.note.bad', null, L('Three times wrong, so the money went back. That is what a thief gets. Your pay link works all the same.', '错了三次，钱已退回。骗子得到的就是这个结果。您的收款链接照常可用。'))); } else {
           msg.textContent = L(`Those were not the words. ${a.left} more ${a.left === 1 ? 'try' : 'tries'}, then the money goes back.`, `词不对。还可以试 ${a.left} 次，之后钱会退回。`); mine = []; draw();
         }
         refresh();
       } catch (e) { msg.textContent = say(e); mine = []; draw(); }
     };
-    draw();
-    put(box, h('div.call', null, h('div.two', null,
-      h('div', null, h('p', { style: 'color:#b7cbd5' }, L(`Waiting for you: ${money(p.token, p.amount)}`, `等您确认：${money(p.token, p.amount)}`)), wordTiles(right)),
-      h('div', null, h('div.caller', null, phone(), h('div', null, h('b', null, L('Readback is calling', 'Readback 来电')), h('div', null, L('"We are about to pay you. Which three words do you see?"', '“我们正要付款给您。您看到哪三个词？”')))), said, pad, msg))));
+    first();
   } catch (e) { put(box, h('p.note', null, say(e), ' ', h('button.quiet', { type: 'button', onclick: () => welcome(box, card, refresh) }, L('Try again', '重试')))); }
 }

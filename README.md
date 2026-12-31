@@ -12,7 +12,7 @@ Readback is a payment layer on **X Layer mainnet** that waits for that call.
 
 A thief can write to you, but he cannot answer your supplier's phone. A payment to his wallet shows its words on his page. Your supplier sees nothing, and says so.
 
-**Try it:** https://readback.swiftbotlab.workers.dev (English and Chinese). It takes about a minute, with no wallet app and no gas. We give your new link its first 0.0005 OKB, and our machine calls you back for the words. [Film, 93 seconds](https://youtu.be/RN6qbAZJRFo).
+**Try it:** https://readback.swiftbotlab.workers.dev (English and Chinese). It takes about a minute, with no wallet app and no gas. We give your new link its first 0.0005 OKB, and our machine asks you for the three words, on the page, the way a payer will ask on the phone. [Film, 93 seconds](https://youtu.be/RN6qbAZJRFo).
 
 For daily use: invoice links with the amount filled in, company vaults with a paying computer and an approving phone, and a whole list of payments at once.
 

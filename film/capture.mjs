@@ -23,8 +23,8 @@ const fresh = () => privateKeyToAccount('0x' + Buffer.from(crypto.getRandomValue
 async function card(p, name, tag) {
   await p.goto(APP + '/me'); await p.getByLabel('Name').fill(name); await p.getByLabel('Wallet that gets the money').fill(fresh()); if (tag) await p.snap(tag + '-form');
   await btn(p, 'Open my pay link').click(); 
-  await p.waitForSelector('.pad button'); if (tag) await p.snap(tag + '-call', '.call');
-  const w = await p.$$eval('.call .tiles .tile', (l) => l.map((x) => x.textContent).slice(0, 3));
+  await btn(p, 'Show my three words').click(); await p.waitForSelector('.call .tile'); if (tag) await p.snap(tag + '-call', '.call');
+  const w = await p.$$eval('.call .tiles .tile', (l) => l.map((x) => x.textContent).slice(0, 3)); await btn(p, 'I can say them').click();
   for (const [i, x] of w.entries()) { await p.locator('.pad').getByRole('button', { name: x, exact: true }).click(); if (tag && i === 1) await p.snap(tag + '-say', '.call'); }
   await p.getByText('are in your wallet').waitFor(); if (tag) await p.snap(tag + '-paid');
   return (await p.locator('.copy code').first().textContent()).trim();

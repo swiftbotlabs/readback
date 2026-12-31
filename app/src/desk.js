@@ -149,7 +149,7 @@ export async function approve() {
   const q = new URLSearchParams(location.search), all = store().approvers || [];
   const mine = q.get('vault') ? all.find((a) => a.vault === q.get('vault')) : q.get('clerk') ? all.find((a) => a.clerk === q.get('clerk')) : all.at(-1);
   if (q.get('clerk') && !mine) return openVault(q);
-  if (!mine) return [h('h1', null, L('This is the approver\'s page', '这是审批人页面')), h('p', null, L('Open a vault on the computer that pays the invoices, then scan its code with this phone.', '先在付发票的电脑上开通金库，再用这部手机扫描二维码。')), h('a.button.go', { href: '/desk', 'data-go': '' }, L('Open a vault', '开通金库')), h('section', null, details(L('My approver\'s phone is lost', '审批人的手机丢了'), rescueForm()))];
+  if (!mine) return [h('h1', null, L('This is the approver\'s page', '这是审批人页面')), h('p', null, L('Open a vault on the computer that pays the invoices, then scan its code with this phone.', '先在付发票的电脑上开通金库，再用这部手机扫描二维码。')), h('a.button.go', { href: '/desk', 'data-go': '' }, L('Open a vault', '开通金库')), h('section', null, details(L('My approver\'s phone or laptop is lost', '审批人的手机或电脑丢了'), rescueForm()))];
   return approverBoard(mine, q.get('back'), all);
 }
 
@@ -160,7 +160,7 @@ const NONE = /^0x0+$/;
 function rescueForm() {
   const vault = h('input.mono', { placeholder: '0x…', maxlength: 42, spellcheck: 'false' }), kit = h('textarea.mono', { rows: 3, spellcheck: 'false', autocapitalize: 'off' });
   return [field(L('The vault\'s address', '金库地址'), vault, L('The clerk\'s computer shows it under "Put money in".', '在付款电脑的“充值”下可以看到。')), field(L('The 12 words from the approver\'s paper kit', '审批人纸质备份上的 12 个词'), kit),
-    action(L('Make this phone the approver', '让这部手机成为审批人'), async () => {
+    action(L('Make this device the approver', '让这台设备成为审批人'), async () => {
       if (!isAddress(vault.value.trim(), { strict: false })) return toast(L('This is not a vault address.', '这不是金库地址。'), true);
       const v = getAddress(vault.value.trim()), k = rb.paperKit(kit.value), [key, recovery, nonce] = await read('books', [v]);
       if (recovery !== k.pk) return toast(L('These words belong to another vault.', '这些词属于另一个金库。'), true);
@@ -170,7 +170,7 @@ function rescueForm() {
       if (key !== fresh.hash) await relay(contract(), rb.recoverApproverCall(contract(), k, fresh, { payer: v, nonce }));
       addApprover({ vault: v, seed: draft.seed, name: await readVault(v, 'name'), clerk: null, rescued: true });
       save({ bookRescue: undefined });
-      toast(L('This phone is the approver now. The old one can do nothing any more.', '这部手机现在是审批人，旧手机不再有任何权限。'));
+      toast(L('This device is the approver now. The old one can do nothing any more.', '这台设备现在是审批人，旧设备不再有任何权限。'));
       go('/approve?vault=' + v);
     })];
 }
@@ -184,7 +184,7 @@ function openVault(q) {
   if (!isAddress(clerk) || !name) return [h('h1', null, L('This code is damaged', '二维码已损坏')), h('p', null, L('Please scan it again.', '请重新扫描。'))];
   return [
     h('h1', null, L(`You approve payments for ${name}`, `您负责审批 ${name} 的付款`)),
-    h('div.two', null, h('div.panel', null, h('p', null, L('Write these twelve words on paper. If this phone is lost, they make a new approver.', '把这十二个词写在纸上。手机丢了，用它们设立新的审批人。')), h('ol.kit', null, kit.split(' ').map((w) => h('li', null, w))),
+    h('div.two', null, h('div.panel', null, h('p', null, L('Write these twelve words on paper. If this device is lost, they make a new approver.', '把这十二个词写在纸上。这台设备丢了，用它们设立新的审批人。')), h('ol.kit', null, kit.split(' ').map((w) => h('li', null, w))),
       h('label.check', null, ok, h('span', null, L('I have written them down', '我已经抄好'))),
       h('div.row', null, action(L('Open the vault', '开通金库'), async () => {
         if (!ok.checked) return toast(L('Please write the words down first, then tick the box.', '请先抄下这些词，再打勾。'), true);
@@ -195,7 +195,7 @@ function openVault(q) {
         addApprover({ vault, seed: key.seed, name, clerk, fresh: true }); save({ vaultDraft: undefined });
         go('/approve?vault=' + vault + (q.get('back') ? '&back=1' : ''));
       }, 'go'))),
-    h('div', null, h('p', null, L('The clerk\'s computer can pay suppliers you have approved, up to:', '付款电脑可以付给您批准过的供应商，每日最多：')), h('p', { style: 'font-size:24px;font-weight:700' }, `${money(rb.USDT0, usd)} · ${money(rb.OKB, okb)}`), h('p', null, L('Everything else needs this phone.', '其他一切都需要这部手机。')))),
+    h('div', null, h('p', null, L('The clerk\'s computer can pay suppliers you have approved, up to:', '付款电脑可以付给您批准过的供应商，每日最多：')), h('p', { style: 'font-size:24px;font-weight:700' }, `${money(rb.USDT0, usd)} · ${money(rb.OKB, okb)}`), h('p', null, L('Everything else needs this device.', '其他一切都需要这台设备。')))),
   ];
 }
 
@@ -224,7 +224,7 @@ async function approverBoard(a, back, all) {
   await refresh(); every(6000, async () => { if (!listBox.querySelector('.busy')) await refresh(); });
   const symbol = h('select', null, ['USDT', 'USDC', 'OKB'].map((x) => h('option', null, x))), amt = h('input', { inputmode: 'decimal' }), to = h('input.mono', { placeholder: '0x…', maxlength: 42 }), usdL = h('input', { inputmode: 'decimal' }), okbL = h('input', { inputmode: 'decimal' }), clerkIn = h('input.mono', { placeholder: '0x…', maxlength: 42, value: a.clerk || '' });
   const [key_, now] = await Promise.all([book(), readVault(a.vault, 'limits')]);
-  if (key_[0] !== key.hash) return [h('h1', null, theirs(a.name)), h('p.note.bad', null, L('Another phone is the approver now. This one can do nothing any more.', '现在由另一部手机审批，这部手机已没有权限。')), details(L('Make this phone the approver again', '重新让这部手机成为审批人'), rescueForm())];
+  if (key_[0] !== key.hash) return [h('h1', null, theirs(a.name)), h('p.note.bad', null, L('Another device is the approver now. This one can do nothing any more.', '现在由另一台设备审批，这台设备已没有权限。')), details(L('Make this device the approver again', '重新让这台设备成为审批人'), rescueForm())];
   const plain = (x) => x.split(' ')[0].replace(/,/g, '');
   usdL.value = plain(money(rb.USDT0, now[0])); okbL.value = plain(money(rb.OKB, now[1]));
   const known = await Promise.all((all || []).filter((x) => x.vault !== a.vault).map(async (x) => x));
