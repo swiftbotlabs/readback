@@ -4,7 +4,7 @@
 import { createPublicClient, fallback, http, decodeErrorResult, decodeEventLog, decodeFunctionData, toFunctionSelector, isAddress, isHex, keccak256, stringToHex } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import * as rb from '../../core/src/index.js';
-import deployment from '../../deployments/xlayer.json';
+import deployment from '../../deployments/xlayer.json' with { type: 'json' };
 import { withText } from './text.js';
 
 const chain = { id: rb.CHAIN_ID, name: 'X Layer', nativeCurrency: { name: 'OKB', symbol: 'OKB', decimals: 18 }, rpcUrls: { default: { http: ['https://rpc.xlayer.tech'] } } };
