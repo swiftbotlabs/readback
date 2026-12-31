@@ -42,6 +42,6 @@ await refused('a stranger cannot take money out of our vault', V, rb.vaultOrder(
 await refused('a stranger cannot pay from our vault', V, rb.vaultCall('pay', [1n, rb.OKB, 1n, '']));
 
 // 5. use, with our own part named
-const ours = new Set([V.toLowerCase(), ...(d.ours || []).map((a) => a.toLowerCase())]), paid = list.filter((p) => p.status === 2), theirs = list.filter((p) => !ours.has(p.payer.toLowerCase()));
-console.log(`\n${cards} pay links. ${n} payments: ${list.length - theirs.length} made by us (welcome payments and our own bills), ${theirs.length} by ${new Set(theirs.map((p) => p.payer)).size} other payers. ${paid.length} paid out, ${list.filter((p) => p.status === 3).length} went back, ${list.filter((p) => p.status === 1).length} waiting. ${await read('postQuantumChecks')} post-quantum signatures accepted. Welcome vault: ${formatEther(await client.getBalance({ address: V }))} OKB.`);
+const ours = new Set([V, ...(d.ours?.payers || [])].map((a) => a.toLowerCase())), paid = list.filter((p) => p.status === 2), theirs = list.filter((p) => !ours.has(p.payer.toLowerCase()));
+console.log(`\n${cards} pay links, ${(d.ours?.cards || []).length} of them ours. ${n} payments: ${list.length - theirs.length} made by us (welcome gifts and our film), ${theirs.length} by ${new Set(theirs.map((p) => p.payer)).size} other payers. ${paid.length} paid out, ${list.filter((p) => p.status === 3).length} went back, ${list.filter((p) => p.status === 1).length} waiting. ${await read('postQuantumChecks')} post-quantum signatures accepted. Welcome vault: ${formatEther(await client.getBalance({ address: V }))} OKB.`);
 console.log(bad ? `${bad} FAILED` : 'All checks passed. Nothing was sent.'); process.exit(bad ? 1 : 0);

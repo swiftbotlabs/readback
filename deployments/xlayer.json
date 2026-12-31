@@ -10,5 +10,19 @@
   "welcomeVault": "0xf01619313b369F891539E3e9bD198C0Da46e04f9",
   "relay": "0x5D502c4C8e43008613481048Ef3Ef8b9627Ff39d",
   "fundTx": "0xd34bd26e86301d2bb59dce3be405ed2404f65c85b859fd13042d2cdf7ab5a09e",
-  "funded": true
+  "funded": true,
+  "ours": {
+    "payers": [
+      "0xf01619313b369F891539E3e9bD198C0Da46e04f9",
+      "0xBc6DdC3C364C88f8cEc21751A6c802aB98601b0B",
+      "0x5D502c4C8e43008613481048Ef3Ef8b9627Ff39d"
+    ],
+    "cards": [
+      1,
+      2,
+      3
+    ],
+    "note": "welcome vault, the vault and two cards of the film, the relay, our own pay link. Everything else belongs to other people.",
+    "vaults": 2
+  }
 }

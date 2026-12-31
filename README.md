@@ -12,7 +12,9 @@ Readback is a payment layer on **X Layer mainnet** that waits for that call.
 
 A thief can write to you, but he cannot answer your supplier's phone. A payment to his wallet shows its words on his page. Your supplier sees nothing, and says so.
 
-**Try it:** https://readback.swiftbotlab.workers.dev (English and Chinese). It takes about a minute, with no wallet app and no gas. We pay your new link its first 0.0005 OKB, and our machine calls you back for the words.
+**Try it:** https://readback.swiftbotlab.workers.dev (English and Chinese). It takes about a minute, with no wallet app and no gas. We give your new link its first 0.0005 OKB, and our machine calls you back for the words. [Film, 93 seconds](https://youtu.be/RN6qbAZJRFo).
+
+For daily use: invoice links with the amount filled in, company vaults with a paying computer and an approving phone, and a whole list of payments at once.
 
 ## What is post-quantum here, and why
 
@@ -62,7 +64,7 @@ npm run verify    # our live contract against this code, then attacks on it
 | ML-DSA-65 check used | `0x786c617965720000000000000000000000000100` |
 | SLH-DSA-SHA2-128s check used | `0x786c617965720000000000000000000000000101` |
 
-Live numbers, straight from the contract: https://readback.swiftbotlab.workers.dev/proof
+Live numbers, counted from the contract: https://readback.swiftbotlab.workers.dev/proof. Other people's use is counted apart from ours. Ours are the welcome gifts of 0.0005 OKB and the payments in our film; the addresses are listed in [deployments/xlayer.json](deployments/xlayer.json).
 
 ## Who pays for it
 

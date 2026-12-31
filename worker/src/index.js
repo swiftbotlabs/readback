@@ -4,6 +4,8 @@
 import { createPublicClient, fallback, http, decodeErrorResult, decodeEventLog, decodeFunctionData, toFunctionSelector, isAddress, isHex, keccak256, stringToHex } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import * as rb from '../../core/src/index.js';
+import deployment from '../../deployments/xlayer.json';
+import { withText } from './text.js';
 
 const chain = { id: rb.CHAIN_ID, name: 'X Layer', nativeCurrency: { name: 'OKB', symbol: 'OKB', decimals: 18 }, rpcUrls: { default: { http: ['https://rpc.xlayer.tech'] } } };
 const CORE_CALLS = ['openCard', 'changeWallet', 'recoverCard', 'setApprover', 'recoverApprover', 'approvePayee', 'revokePayee', 'payWithAuthorization', 'release', 'refuse', 'sweepBack', 'sendFees', 'openVault'];
@@ -32,7 +34,7 @@ class Say extends Error { constructor(message, status = 400) { super(message); t
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
+    if (!url.pathname.startsWith('/api/')) return withText(request, env, url);
     if (url.pathname === '/api/config') return json({ contract: env.CONTRACT, rpc: [env.RPC, env.RPC2], welcomeVault: env.WELCOME_VAULT, welcomeWei: env.WELCOME_WEI });
     const stub = env.RELAY.get(env.RELAY.idFromName('one'));
     return stub.fetch(request);
@@ -85,6 +87,7 @@ export class Relay {
     try {
       this.setup();
       if (path === '/internal/sweep') return json(await this.sweep());
+      if (path === '/api/numbers' && request.method === 'GET') return json(await this.numbers());
       if (path === '/api/status' && request.method === 'GET') return json(await this.status());
       if (request.method !== 'POST') throw new Say('Not found', 404);
       const origin = request.headers.get('origin');
@@ -195,6 +198,27 @@ export class Relay {
   async isVault(address) {
     const [code, impl] = await Promise.all([this.client.getCode({ address }), this.read('vaultCode')]);
     return code?.toLowerCase() === `0x363d3d373d3d3d363d73${impl.slice(2).toLowerCase()}5af43d82803e903d91602b57fd5bf3`;
+  }
+
+  /**
+   * Counts everything from the contract, other people's use apart from ours. Paid and returned payments never change again, so they
+   * are read once and kept. "Ours" is written down in deployments/xlayer.json.
+   */
+  async numbers() {
+    if (this.counted && Date.now() - this.counted.at < 45_000) return this.counted;
+    this.sql.exec('CREATE TABLE IF NOT EXISTS pays (id INTEGER PRIMARY KEY, payer TEXT, card INTEGER, token TEXT, amount TEXT, status INTEGER, at INTEGER)');
+    const [cards, last, vaults, checks] = (await Promise.all(['cardCount', 'paymentCount', 'vaultCount', 'postQuantumChecks'].map((f) => this.read(f)))).map(Number);
+    const top = this.sql.exec('SELECT max(id) AS n FROM pays').toArray()[0]?.n ?? 0;
+    const again = [...this.sql.exec('SELECT id FROM pays WHERE status = 1').toArray().map((r) => r.id).slice(0, 200), ...Array.from({ length: Math.min(300, last - top) }, (_, i) => top + 1 + i)];
+    for (let i = 0; i < again.length; i += 25) await Promise.all(again.slice(i, i + 25).map(async (id) => { const p = await this.read('paymentInfo', [BigInt(id)]); this.sql.exec('INSERT OR REPLACE INTO pays VALUES (?, ?, ?, ?, ?, ?, ?)', id, p.payer.toLowerCase(), Number(p.card), p.token.toLowerCase(), p.amount.toString(), p.status, Number(p.madeAt)); }));
+    const ours = new Set((deployment.ours?.payers || []).map((a) => a.toLowerCase())), ourCards = new Set(deployment.ours?.cards || []), welcome = this.env.WELCOME_VAULT.toLowerCase();
+    const rows = this.sql.exec('SELECT * FROM pays').toArray(), sum = (list, token) => list.filter((r) => r.status === 2 && r.token === token.toLowerCase()).reduce((a, r) => a + BigInt(r.amount), 0n);
+    const part = (list) => ({ payments: list.length, paid: list.filter((r) => r.status === 2).length, waiting: list.filter((r) => r.status === 1).length, returned: list.filter((r) => r.status === 3).length, payers: new Set(list.map((r) => r.payer)).size, payees: new Set(list.map((r) => r.card)).size, usdt: sum(list, rb.USDT0), usdc: sum(list, rb.USDC), okb: sum(list, rb.OKB) });
+    const theirs = rows.filter((r) => !ours.has(r.payer)), pairs = new Map(); for (const r of theirs) if (r.status === 2) pairs.set(r.payer + r.card, (pairs.get(r.payer + r.card) || 0) + 1);
+    this.counted = { at: Date.now(), block: Number(await this.client.getBlockNumber()), counted: rows.length, last, checks,
+      others: { ...part(theirs), links: Math.max(0, cards - ourCards.size), vaults: Math.max(0, vaults - (deployment.ours?.vaults || 0)), repeat: [...pairs.values()].filter((n) => n > 1).length },
+      welcome: part(rows.filter((r) => r.payer === welcome)), film: { ...part(rows.filter((r) => ours.has(r.payer) && r.payer !== welcome)), links: ourCards.size } };
+    return this.counted;
   }
 
   async status() {

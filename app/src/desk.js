@@ -1,4 +1,4 @@
-import { h, put, L, action, field, copyBox, qr, toast, strip, waitingWords, wholeWallet, changed, amountField, theirs, quoted } from './ui.js';
+import { h, put, L, action, field, copyBox, qr, toast, strip, waitingWords, wholeWallet, changed, amountField, theirs, quoted, say } from './ui.js';
 import { rb, state, store, save, read, readVault, relay, keyFrom, contract, soon, payments, balance, money, parseUnits, isAddress, getAddress, sleep } from './lib.js';
 import { privateKeyToAccount, generatePrivateKey } from 'viem/accounts';
 import { payFields, amountOf } from './pay.js';
@@ -49,6 +49,27 @@ async function pairing(p) {
 }
 
 async function balances(vault) { const [a, b, c] = await Promise.all([balance(rb.USDT0, vault), balance(rb.USDC, vault), balance(rb.OKB, vault)]); return [[rb.USDT0, a], [rb.USDC, b], [rb.OKB, c]]; }
+/** The card number in a pay link, an invoice link, or typed by hand. */
+export const cardOf = (text) => (text.trim().match(/\/p\/(\d{1,15})(?:[/?#]|$)/) || text.trim().match(/^(\d{1,15})$/) || [])[1];
+const INVITE = () => L(`Hi, we would like to pay you in USDT or USDC on X Layer. Please open a pay link here, it is free and takes a minute: ${location.origin}/me  Then send us the link. Before the first payment we call you on the number we have, and you read us the three words you see.`, `您好，我们想在 X Layer 上用 USDT 或 USDC 付款给您。请在这里开通收款链接，免费，一分钟即可：${location.origin}/me  然后把链接发给我们。第一次付款前，我们会用现有的号码打电话给您，请您念出看到的三个词。`);
+
+/** "link or number, amount, currency, note", one payment per line; tabs and semicolons work too. Every fault is named with its line. */
+export function readList(text) {
+  const rows = [], faults = [];
+  text.split(/\r?\n/).forEach((line, i) => {
+    if (!line.trim()) return;
+    const c = line.split(/\t|;|,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map((x) => x.trim().replace(/^"|"$/g, ''));
+    if (i === 0 && !cardOf(c[0])) return; // a heading
+    const card = cardOf(c[0] || ''), symbol = (c[2] || 'USDT').toUpperCase().replace('USD₮0', 'USDT').replace('USDT0', 'USDT');
+    try {
+      if (!card) throw new Error(L('no pay link or card number', '没有收款链接或卡号'));
+      if (!rb.TOKENS[symbol]) throw new Error(L('the currency must be USDT, USDC or OKB', '币种必须是 USDT、USDC 或 OKB'));
+      const memo = c.slice(3).join(', '); if (new TextEncoder().encode(memo).length > 80) throw new Error(L('the note is too long', '备注太长'));
+      rows.push({ card: Number(card), symbol, token: rb.TOKENS[symbol].address, amount: amountOf(c[1] || '', symbol), memo });
+    } catch (e) { faults.push(L(`Line ${i + 1}: `, `第 ${i + 1} 行：`) + e.message); }
+  });
+  return { rows, faults };
+}
 const nameCache = new Map();
 async function nameOf(card) { if (!nameCache.has(card)) nameCache.set(card, (await read('cardInfo', [BigInt(card)]))); return nameCache.get(card); }
 async function vaultStrips(vault, more) {
@@ -59,13 +80,43 @@ async function vaultStrips(vault, more) {
 
 async function deskBoard(s) {
   const v = s.vault, acct = privateKeyToAccount(v.clerkKey);
-  const money_ = h('div.numbers'), listBox = h('div.stack'), f = payFields(), to = h('input', { placeholder: L('Pay link or card number', '收款链接或卡号'), value: new URLSearchParams(location.search).get('to') || '' });
+  const q = new URLSearchParams(location.search);
+  const money_ = h('div.numbers'), listBox = h('div.stack'), f = payFields(), to = h('input', { placeholder: L('Pay link or card number', '收款链接或卡号'), value: q.get('to') || '' });
+  if (q.get('amount')) f.amount.value = q.get('amount').slice(0, 24); if (rb.TOKENS[q.get('token')]) f.token.value = q.get('token'); if (q.get('note')) f.memo.value = q.get('note').slice(0, 80);
+  // an invoice link pasted into the field fills in the rest
+  to.addEventListener('input', () => { try { const u = new URL(to.value.trim()), p = u.searchParams; if (!/\/p\/\d+$/.test(u.pathname)) return; if (p.get('amount')) f.amount.value = p.get('amount').slice(0, 24); if (rb.TOKENS[p.get('token')]) f.token.value = p.get('token'); if (p.get('note')) f.memo.value = p.get('note').slice(0, 80); } catch { /* a number or half a link */ } });
   const back = (p) => action(L('Take it back', '收回'), async () => {
     const nonce = await readVault(v.address, 'clerkNonce', [acct.address]), deadline = soon();
     const sig = await acct.signTypedData(rb.typed(v.address, 'ClerkTakeBack', { payment: BigInt(p.id), nonce, deadline }, 'Readback Vault'));
     await relay(v.address, rb.vaultCall('takeBackSigned', [BigInt(p.id), deadline, rb.clerkSig(acct.address, sig)]));
     toast(L('The money is back in the vault.', '钱已回到金库。')); await refresh();
   }, 'plain');
+  async function payOne({ card, token, amount, memo }) {
+    const nonce = await readVault(v.address, 'clerkNonce', [acct.address]), deadline = soon();
+    const sig = await acct.signTypedData(rb.typed(v.address, 'ClerkPay', { card: BigInt(card), token, amount, memo, nonce, deadline }, 'Readback Vault'));
+    return relay(v.address, rb.vaultCall('paySigned', [BigInt(card), token, amount, memo, deadline, rb.clerkSig(acct.address, sig)]));
+  }
+  function payList() {
+    const text = h('textarea.mono', { rows: 6, spellcheck: 'false', placeholder: `${location.origin}/p/12, 250, USDT, Invoice 2041\n17, 80.50, USDC, Design, December` }), out = h('div', { style: 'margin-top:16px' });
+    return [field(L('One payment per line: pay link or number, amount, currency, note', '每行一笔：收款链接或卡号，金额，币种，备注'), text, L('Copy it from a spreadsheet, or type it.', '可从表格复制，或直接输入。')), action(L('Check the list', '检查列表'), async () => {
+      const { rows, faults } = readList(text.value);
+      const infos = await Promise.all(rows.map((r) => nameOf(r.card).catch(() => null)));
+      rows.forEach((r, i) => { if (!infos[i]) faults.push(L(`There is no card ${r.card}.`, `没有卡 ${r.card}。`)); });
+      const need = {}; for (const r of rows) need[r.symbol] = (need[r.symbol] || 0n) + r.amount + rb.feeFor(r.token, r.amount);
+      for (const [sym, n] of Object.entries(need)) if ((await balance(rb.TOKENS[sym].address, v.address)) < n) faults.push(L(`The vault has too little ${sym}. The list needs ${money(rb.TOKENS[sym].address, n)} with fees.`, `金库中的 ${sym} 不足。此列表含手续费需要 ${money(rb.TOKENS[sym].address, n)}。`));
+      if (!rows.length && !faults.length) faults.push(L('The list is empty.', '列表为空。'));
+      if (faults.length) return void put(out, h('div.note.bad', null, faults.map((x) => h('p', { style: 'margin:0' }, x))));
+      const items = rows.map((r, i) => h('li', null, `${money(r.token, r.amount)} → `, theirs(infos[i].name), r.memo ? ` · ${r.memo}` : ''));
+      put(out, h('ul.steps', null, items), action(L(`Pay ${rows.length === 1 ? 'this one' : `these ${rows.length}`}`, `付这 ${rows.length} 笔`), async (b) => {
+        let paid = 0, held = 0;
+        for (const [i, r] of rows.entries()) {
+          items[i].className = 'now';
+          try { const x = await payOne(r); if (x.events.some((e) => e.name === 'Paid')) paid++; else held++; items[i].className = 'done'; } catch (e) { items[i].className = ''; items[i].append(h('b', null, ' ' + say(e))); put(b.parentElement.appendChild(h('p.note.bad')), L(`Stopped at line ${i + 1}. ${paid + held} payments went through; the rest were not sent. Remove those lines before you try again.`, `在第 ${i + 1} 行停止。已完成 ${paid + held} 笔，其余未发送。重试前请删除已完成的行。`)); b.remove(); await refresh(); return; }
+        }
+        text.value = ''; b.remove(); toast(L(`${paid} paid at once, ${held} waiting for a call.`, `${paid} 笔已付，${held} 笔等待回电。`)); await refresh();
+      }, 'go'));
+    }), out];
+  }
   async function refresh() {
     const [b, left] = await Promise.all([balances(v.address), readVault(v.address, 'leftToday')]);
     put(money_, b.map(([t, a]) => h('div', null, h('b', null, money(t, a).split(' ')[0]), rb.TOKENS.USDT.address === t ? 'USDT' : rb.TOKENS.USDC.address === t ? 'USDC' : 'OKB')), h('div', null, h('b', null, money(rb.USDT0, left[0]).split(' ')[0]), L(`dollars left to pay today, and ${money(rb.OKB, left[1])}`, `美元今日剩余额度，另有 ${money(rb.OKB, left[1])}`)));
@@ -78,18 +129,17 @@ async function deskBoard(s) {
     v.fresh && h('div.note.good', { style: 'margin-bottom:18px' }, h('p', null, h('b', null, L('The vault is open. Does the approver\'s phone show the same words?', '金库已开通。审批人的手机显示同样的词吗？'))), h('p', { style: 'font-weight:700;font-size:21px' }, pairWords(v.address).join('  ')), h('div.row', null, h('button.quiet', { type: 'button', onclick: () => { save({ vault: { ...v, fresh: undefined } }); go('/desk'); } }, L('Yes, the same', '一样')), h('button.quiet', { type: 'button', onclick: () => { save({ vault: undefined }); go('/desk'); } }, L('No: forget this vault', '不一样：放弃此金库')))),
     v.fresh ? null : [money_,
     h('div.two', null, h('div.panel', null, h('h2', null, L('Pay an invoice', '付发票')), field(L('To', '收款人'), to), f.el, action(L('Pay', '付款'), async () => {
-      const card = Number((to.value.match(/(\d+)\/?\s*$/) || [])[1]);
+      const card = Number(cardOf(to.value));
       if (!card) return toast(L('Please enter the supplier\'s pay link. They get one free on this site.', '请输入供应商的收款链接。对方可在本站免费领取。'), true);
       const x = f.get(), need = x.amount + rb.feeFor(x.token, x.amount);
       await read('cardInfo', [BigInt(card)]).catch(() => { throw new Error(L('There is no such card.', '没有这张收款卡。')); });
       if ((await balance(x.token, v.address)) < need) throw new Error(L(`The vault has too little ${x.symbol}. You need ${money(x.token, need)} with the fee.`, `金库中的 ${x.symbol} 不足。含手续费需要 ${money(x.token, need)}。`));
-      const nonce = await readVault(v.address, 'clerkNonce', [acct.address]), deadline = soon();
-      const sig = await acct.signTypedData(rb.typed(v.address, 'ClerkPay', { card: BigInt(card), token: x.token, amount: x.amount, memo: x.memo, nonce, deadline }, 'Readback Vault'));
-      const r = await relay(v.address, rb.vaultCall('paySigned', [BigInt(card), x.token, x.amount, x.memo, deadline, rb.clerkSig(acct.address, sig)]));
+      const r = await payOne({ card, ...x });
       toast(r.events.some((e) => e.name === 'Paid') ? L('Paid at once: this wallet has been called before.', '已立即付款：这个钱包之前确认过。') : L('Held. Now the approver calls them.', '已留住。现在由审批人打电话。'));
       f.amount.value = ''; f.memo.value = ''; await refresh();
-    }, 'go')),
-    h('div', null, h('h2', null, L('Put money in', '充值')), h('p', null, L('Send USDT, USDC or OKB on X Layer to the vault. Only the approver can take it out again.', '把 X Layer 上的 USDT、USDC 或 OKB 转到金库。只有审批人能取出。')), copyBox(v.address), h('div', { style: 'margin-top:14px' }, qr(v.address, 150)), h('p.hint', null, L('This computer\'s own address: ', '本电脑的地址：'), h('code', null, acct.address)))),
+    }, 'go'),
+      h('div', { style: 'margin-top:22px' }, details(L('They have no pay link yet', '对方还没有收款链接'), h('p', null, L('Send them this:', '把这段话发给对方：')), copyBox(INVITE())), details(L('Pay a whole list', '付整个列表'), payList()))),
+    h('div', null, h('h2', null, L('Put money in', '充值')), h('p', null, L('Send USDT, USDC or OKB on X Layer to the vault. Only the approver can take it out again.', '把 X Layer 上的 USDT、USDC 或 OKB 转到金库。只有审批人能取出。')), h('div.deposit', null, copyBox(v.address)), h('div', { style: 'margin-top:14px' }, qr(v.address, 150)), h('p.hint', null, L('This computer\'s own address: ', '本电脑的地址：'), h('code', null, acct.address)))),
     h('section', null, h('h2', null, L('Payments', '付款记录')), listBox)],
   ];
 }

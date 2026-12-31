@@ -19,10 +19,19 @@ export function payFields(symbols = ['USDT', 'USDC', 'OKB']) {
     get: () => { const m = memo.value.trim(); if (new TextEncoder().encode(m).length > 80) throw new Error(L('This note is too long.', '备注太长。')); return { symbol: token.value, token: rb.TOKENS[token.value].address, amount: amountOf(amount.value, token.value), memo: m }; } };
 }
 
+/** An invoice in a link: /p/12?amount=250&token=USDT&note=Invoice+2041 */
+export function invoiceLink(id, { amount, symbol, memo }) {
+  const q = new URLSearchParams({ amount, token: symbol }); if (memo) q.set('note', memo);
+  return `${location.origin}/p/${id}?${q}`;
+}
+
 export async function payPage(id) {
   let info;
   try { info = await read('cardInfo', [BigInt(id)]); } catch { return [h('h1', null, L('There is no such card', '没有这张收款卡')), h('p', null, L('Please check the link with the person who sent it.', '请向发链接的人核对。')), h('a.button', { href: '/', 'data-go': '' }, L('What is Readback?', '什么是 Readback?'))]; }
-  const f = payFields(), box = h('div'), mine = h('div.stack');
+  const f = payFields(), box = h('div'), mine = h('div.stack'), q = new URLSearchParams(location.search);
+  if (q.get('amount')) f.amount.value = q.get('amount').slice(0, 24);
+  if (rb.TOKENS[q.get('token')]) f.token.value = q.get('token');
+  if (q.get('note')) f.memo.value = q.get('note').slice(0, 80);
   const vault = store().vault;
   const list = wallets();
 
@@ -47,7 +56,7 @@ export async function payPage(id) {
     mine.scrollIntoView({ behavior: 'smooth' });
   }, 'go');
   put(box, list.length ? h('div.row', null, list.slice(0, 3).map(payWith)) : h('div.note', null, h('p', null, L('No wallet found in this browser.', '此浏览器中没有找到钱包。')), h('a.button', { href: `https://web3.okx.com/download?deeplink=${encodeURIComponent('okx://wallet/dapp/url?dappUrl=' + encodeURIComponent(location.href))}` }, L('Open in OKX Wallet', '在 OKX Wallet 中打开'))),
-    vault && h('div.row', null, h('a.button.plain', { href: '/desk?to=' + id, 'data-go': '' }, L('Pay from my vault', '用我的金库付款'))));
+    vault && h('div.row', null, h('a.button.plain', { href: '/desk?to=' + id + (location.search ? '&' + location.search.slice(1) : ''), 'data-go': '' }, L('Pay from my vault', '用我的金库付款'))));
   await refresh().catch(() => {});
   every(6000, refresh);
   return [

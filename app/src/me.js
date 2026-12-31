@@ -1,6 +1,7 @@
 import { h, put, L, action, field, copyBox, qr, toast, strip, waitingWords, wordTiles, wholeWallet, txA, short, walletA, day, say, changed, theirs, quoted } from './ui.js';
 import { rb, state, store, save, read, relay, api, keyFrom, contract, soon, payments, words, isAddress, getAddress, wallets, connect, sleep, money, payerName, speck, tidy } from './lib.js';
 import { phone } from './home.js';
+import { payFields, invoiceLink } from './pay.js';
 import { go, every } from './main.js';
 
 export const payLink = (id) => `${location.origin}/p/${id}`;
@@ -80,6 +81,15 @@ function opening() {
   ];
 }
 
+/** Amount and note go into the link, so the payer has nothing to type. */
+function invoiceMaker(id) {
+  const f = payFields(), out = h('div', { style: 'margin-top:16px' });
+  return h('div.panel', null, h('div.two', null, h('div', null, f.el, action(L('Make the link', '生成链接'), async () => {
+    const x = f.get(), link = invoiceLink(id, { amount: f.amount.value.trim().replace(/,/g, ''), symbol: x.symbol, memo: x.memo });
+    put(out, h('p', null, h('b', null, `${money(x.token, x.amount)}${x.memo ? ' · ' + x.memo : ''}`)), copyBox(link), h('div', { style: 'margin-top:14px' }, qr(link)));
+  })), h('div', null, h('p', null, L('The payer opens it, sees the amount and your note, and pays in USDT, USDC or OKB. The first time, they call you for the three words.', '付款人打开后就能看到金额和备注，用 USDT、USDC 或 OKB 付款。第一次付款时，他们会打电话向您核对三个词。')), out)));
+}
+
 /** The payer reads out the number on their screen: open exactly that payment, however many others there are. */
 function finder(card) {
   const n = h('input', { inputmode: 'numeric' }), out = h('div', { style: 'margin-top:14px' });
@@ -143,6 +153,7 @@ async function board(card) {
         h('div.row', null, navigator.share ? h('button', { type: 'button', onclick: () => navigator.share({ title: 'Readback', text: L(`Pay ${info.name} on X Layer`, `在 X Layer 上付款给 ${info.name}`), url: link }).catch(() => {}) }, L('Share', '分享')) : null, h('a.button.plain', { href: '/p/' + card.id, 'data-go': '' }, L('See it as a payer', '以付款人身份查看'))),
         h('div', { style: 'margin-top:20px' }, qr(link))),
       cardFace(card.id, info)),
+    h('section', null, h('h2', null, L('Send an invoice', '发送发票')), invoiceMaker(card.id)),
     h('section', null, h('h2', null, L('Payments to you', '付给您的款')), listBox, details(L('They name a payment number and you do not see it', '对方报了付款编号，但您没看到'), finder(card.id))),
     mine && h('section', null,
       details(L('Move payouts to another wallet', '更换收款钱包'), h('p', null, L('Signed with this phone\'s post-quantum key. Everybody who pays you will call once more before their next payment.', '用本机的抗量子密钥签名。每位付款人在下次付款前都会再打一次电话。')),

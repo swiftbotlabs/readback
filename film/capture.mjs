@@ -34,7 +34,7 @@ const acmeLink = await card(acme, 'Acme Tools (film)', 'acme'), thiefLink = awai
 await clerk.goto(APP + '/desk'); await clerk.getByLabel('Company').fill('Globex (film)'); await btn(clerk, 'Pair the approver').click(); await clerk.snap('pair');
 await boss.goto(await clerk.locator('.copy code').textContent()); await boss.getByLabel('I have written them down').check(); await btn(boss, 'Open the vault').click(); await boss.getByText('The vault is open').waitFor(); await boss.snap('boss-open');
 await clerk.getByText('The vault is open').waitFor(); await btn(clerk, 'Yes, the same').click();
-const vault = (await clerk.locator('.copy code').first().textContent()).trim(); log.vault = vault;
+const vault = (await clerk.locator('.deposit code').textContent()).trim(); log.vault = vault;
 const fund = await wal.sendTransaction({ to: vault, value: parseEther('0.005') }); await pub.waitForTransactionReceipt({ hash: fund }); log.fund = fund; keep();
 await clerk.waitForFunction(() => document.querySelectorAll('.numbers b')[2]?.textContent === '0.005');
 async function pay(link, memo, tag) { await clerk.evaluate(() => scrollTo(0, 0)); await clerk.getByLabel('To', { exact: true }).fill(link); await clerk.locator('.inline select').selectOption('OKB'); await clerk.locator('.inline input').fill('0.001'); await clerk.getByLabel('Note').fill(memo); await clerk.snap(tag + '-form'); await btn(clerk, 'Pay').click(); }
