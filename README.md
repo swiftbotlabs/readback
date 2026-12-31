@@ -54,7 +54,15 @@ npm run verify    # our live contract against this code, then attacks on it
 
 ## Live on X Layer mainnet
 
-<!-- LIVE -->
+| What | Where |
+|---|---|
+| Readback, the contract | [`0xacc22128298258ac3c322e5cdbe52f94fefd5e2e`](https://web3.okx.com/explorer/x-layer/evm/address/0xacc22128298258ac3c322e5cdbe52f94fefd5e2e) |
+| It was created in | [`0xcbd74c67e5a033ae…`](https://web3.okx.com/explorer/x-layer/evm/tx/0xcbd74c67e5a033ae1e10bb997a4ea82b7ed5c847d64457c23cb1c0526e18c5db) |
+| Our welcome vault, opened with an ML-DSA-65 signature | [`0xf01619313b369F891539E3e9bD198C0Da46e04f9`](https://web3.okx.com/explorer/x-layer/evm/address/0xf01619313b369F891539E3e9bD198C0Da46e04f9), [`0xf970eb4110e5e0b7…`](https://web3.okx.com/explorer/x-layer/evm/tx/0xf970eb4110e5e0b7e46c4514d3f1163d3fc1fe90314aa4749d08689e4fd89944) |
+| ML-DSA-65 check used | `0x786c617965720000000000000000000000000100` |
+| SLH-DSA-SHA2-128s check used | `0x786c617965720000000000000000000000000101` |
+
+Live numbers, straight from the contract: https://readback.swiftbotlab.workers.dev/proof
 
 ## Who pays for it
 

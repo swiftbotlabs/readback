@@ -1,0 +1,14 @@
+{
+  "chainId": 196,
+  "contract": "0xacc22128298258ac3c322e5cdbe52f94fefd5e2e",
+  "deployTx": "0xcbd74c67e5a033ae1e10bb997a4ea82b7ed5c847d64457c23cb1c0526e18c5db",
+  "deployBlock": 79921863,
+  "feeTo": "0x1e9ad398C4254709201766f41e8B50dd666c6E00",
+  "usdt0": "0x779Ded0c9e1022225f8E0630b35a9b54bE713736",
+  "usdc": "0x74b7F16337b8972027F6196A17a631aC6dE26d22",
+  "vaultTx": "0xf970eb4110e5e0b7e46c4514d3f1163d3fc1fe90314aa4749d08689e4fd89944",
+  "welcomeVault": "0xf01619313b369F891539E3e9bD198C0Da46e04f9",
+  "relay": "0x5D502c4C8e43008613481048Ef3Ef8b9627Ff39d",
+  "fundTx": "0xd34bd26e86301d2bb59dce3be405ed2404f65c85b859fd13042d2cdf7ab5a09e",
+  "funded": true
+}

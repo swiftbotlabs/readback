@@ -8,6 +8,6 @@
   "durable_objects": { "bindings": [{ "name": "RELAY", "class_name": "Relay" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Relay"] }],
   // set by the deploy: the contract's address, our welcome vault, and how much a new card gets (0.0005 OKB)
-  "vars": { "CONTRACT": "", "WELCOME_VAULT": "", "WELCOME_WEI": "500000000000000", "RPC": "https://rpc.xlayer.tech", "RPC2": "https://xlayerrpc.okx.com" }
+  "vars": { "CONTRACT": "0xacc22128298258ac3c322e5cdbe52f94fefd5e2e", "WELCOME_VAULT": "0xf01619313b369F891539E3e9bD198C0Da46e04f9", "WELCOME_WEI": "500000000000000", "RPC": "https://rpc.xlayer.tech", "RPC2": "https://xlayerrpc.okx.com" }
   // secrets: RELAY_KEY (pays gas, clerk of the welcome vault), WELCOME_SEED (the welcome vault's ML-DSA-65 approver)
 }
