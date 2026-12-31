@@ -9,7 +9,7 @@ const GOAL = L('Your pay link', '您的收款链接');
 
 export async function me() {
   const s = store();
-  if (!s.card) return s.pendingCard ? opening() : form();
+  if (!s.card) return form();
   return board(s.card);
 }
 
@@ -17,6 +17,8 @@ export async function me() {
 function form() {
   const name = h('input', { maxlength: 48, autocomplete: 'organization', placeholder: L('Acme Tools', 'Acme 工具') });
   const wallet = h('input.mono', { spellcheck: 'false', autocomplete: 'off', placeholder: '0x…', maxlength: 42 });
+  const half = store().pendingCard;
+  if (half) { name.value = half.name; wallet.value = half.wallet; }
   const list = wallets();
   const out = h('div');
   const submit = action(L('Open my pay link', '开通收款链接'), async () => {
@@ -24,8 +26,13 @@ function form() {
     if (!n) { name.focus(); return toast(L('Please give a name people know you by.', '请填写别人认识您的名称。'), true); }
     if (new TextEncoder().encode(n).length > 48) return toast(L('This name is too long.', '名称太长。'), true);
     if (!isAddress(w, { strict: false }) || /^0x0{40}$/.test(w)) { wallet.focus(); return toast(L('This is not a wallet address. It starts with 0x and has 42 characters.', '这不是钱包地址。它以 0x 开头，共 42 个字符。'), true); }
-    const kit = rb.newPaperWords(), key = rb.deviceKey();
-    save({ pendingCard: { name: n, wallet: getAddress(w), seed: key.seed, kit } });
+    const old = store().pendingCard, same = old && old.name === n && old.wallet === getAddress(w);
+    // stored before it is sent: a retry after a lost answer goes on with the same key and the same paper kit
+    const p = same ? old : { name: n, wallet: getAddress(w), seed: rb.deviceKey().seed, kit: rb.newPaperWords() };
+    save({ pendingCard: p });
+    put(out, h('p.hint', null, L('Making your key and opening the link on X Layer. About five seconds…', '正在生成密钥并在 X Layer 上开通链接，大约五秒…')));
+    await sleep(40);
+    try { await openNow(p); } finally { put(out); }
     go('/me');
   }, 'go');
   return [
@@ -45,40 +52,32 @@ function form() {
 }
 const details = (title, ...body) => h('details', null, h('summary', null, title), h('div', null, ...body));
 
-function opening() {
-  const p = store().pendingCard;
-  const items = [L('Key made in this browser (ML-DSA-65)', '密钥已在浏览器生成(ML-DSA-65)'), L('Write down your paper kit', '抄下纸质备份'), L('X Layer checks the signature and opens the card', 'X Layer 验证签名并开卡')];
-  const steps = h('ul.steps', null, items.map((t, i) => h('li' + (i === 0 ? '.done' : i === 1 ? '.now' : ''), null, t)));
-  const kit = p.kit.split(' ');
-  const text = () => `Readback paper kit\n${p.name}\nWallet: ${p.wallet}\n\n${kit.map((w, i) => `${i + 1}. ${w}`).join('\n')}\n\nThese 12 words put a new key on your card if this phone is lost.\nAnyone who has them can take over the card. Keep them on paper.\n${location.origin}/me\n`;
-  const ok = h('input', { type: 'checkbox' });
-  return [
-    h('h1', null, L('Twelve words, on paper', '十二个词，写在纸上')),
-    h('div.two', null,
-      h('div.panel', null,
-        h('p', null, L('If this phone is lost, these words put a new key on your card. Nobody can look them up for you.', '手机丢了，用这些词给收款卡换新密钥。没有人能替您查到它们。')),
-        h('ol.kit', null, kit.map((w) => h('li', null, w))),
-        h('div.row', { style: 'margin:0 0 18px' }, h('button.quiet', { type: 'button', onclick: () => { const a = h('a', { href: URL.createObjectURL(new Blob([text()], { type: 'text/plain' })), download: 'readback-paper-kit.txt' }); a.click(); } }, L('Download to print', '下载打印')), h('button.quiet', { type: 'button', onclick: () => print() }, L('Print', '打印'))),
-        h('label.check', null, ok, h('span', null, L('I have written them down', '我已经抄好'))),
-        h('div.row', null, action(L('Open the card', '开卡'), async () => {
-          if (!ok.checked) return toast(L('Please write the words down first, then tick the box.', '请先抄下这些词，再打勾。'), true);
-          steps.children[1].className = 'done'; steps.children[2].className = 'now';
-          await sleep(30);
-          const key = keyFrom(p.seed), recovery = rb.paperKit(p.kit).pk;
-          let id = Number(await read('cardOfKey', [key.hash])), tx;
-          if (id) { // a card with this key exists already: it must be the very one we asked for
-            const c = await read('cardInfo', [BigInt(id)]);
-            if (c.wallet !== p.wallet || c.name !== p.name || c.recovery !== recovery) { save({ pendingCard: undefined }); go('/me'); throw new Error(L('Somebody else used this key. Nothing was opened; please start again.', '有人用了这把密钥。没有开卡，请重新开始。')); }
-          }
-          if (!id) {
-            const r = await relay(contract(), rb.openCardCall(contract(), key, { name: p.name, wallet: p.wallet, recovery }));
-            tx = r.tx; id = Number(r.events.find((e) => e.name === 'CardOpened').args.card);
-          }
-          save({ card: { id, seed: p.seed, tx }, pendingCard: undefined, welcome: 'new' });
-          go('/me');
-        }, 'go'), h('button.link', { type: 'button', onclick: () => { save({ pendingCard: undefined }); go('/me'); } }, L('Start over', '重新开始')))),
-      h('div', null, steps, h('p', null, h('b', null, p.name)), h('p', null, wholeWallet(p.wallet)))),
-  ];
+async function openNow(p) {
+  const key = keyFrom(p.seed), recovery = rb.paperKit(p.kit).pk;
+  let id = Number(await read('cardOfKey', [key.hash])), tx;
+  if (id) { // a card with this key exists already: it must be the very one we asked for
+    const c = await read('cardInfo', [BigInt(id)]);
+    if (c.wallet !== p.wallet || c.name !== p.name || c.recovery !== recovery) { save({ pendingCard: undefined }); throw new Error(L('Somebody else used this key. Nothing was opened; please press the button again.', '有人用了这把密钥。没有开卡，请再按一次。')); }
+  } else {
+    const r = await relay(contract(), rb.openCardCall(contract(), key, { name: p.name, wallet: p.wallet, recovery }));
+    tx = r.tx; id = Number(r.events.find((e) => e.name === 'CardOpened').args.card);
+  }
+  save({ card: { id, seed: p.seed, tx, kit: p.kit }, pendingCard: undefined, welcome: 'new' });
+}
+
+/** Asked for once the link works and the first payment is there. The words leave this device when they are on paper. */
+function paperPanel(card, info) {
+  const kit = card.kit.split(' '), ok = h('input', { type: 'checkbox' });
+  const text = () => `Readback paper kit\n${info.name}\nPay link: ${payLink(card.id)}\n\n${kit.map((w, i) => `${i + 1}. ${w}`).join('\n')}\n\nThese 12 words put a new key on your card if this phone is lost.\nAnyone who has them can take over the card. Keep them on paper.\n${location.origin}/me\n`;
+  return h('section', null, h('div.panel', null, h('h2', null, L('One thing left: twelve words on paper', '还差一步：把十二个词写在纸上')),
+    h('p', null, L('If this phone is lost, these words put a new key on your link. Nobody can look them up for you. Do it before larger amounts come in.', '手机丢了，用这些词给链接换新密钥。没有人能替您查到它们。请在收大额款之前完成。')),
+    details(L('Show the words', '显示这些词'), h('ol.kit', null, kit.map((w) => h('li', null, w))),
+      h('div.row', { style: 'margin:0 0 18px' }, h('button.quiet', { type: 'button', onclick: () => { const a = h('a', { href: URL.createObjectURL(new Blob([text()], { type: 'text/plain' })), download: 'readback-paper-kit.txt' }); a.click(); } }, L('Download to print', '下载打印')), h('button.quiet', { type: 'button', onclick: () => print() }, L('Print', '打印'))),
+      h('label.check', null, ok, h('span', null, L('I have written them down', '我已经抄好'))),
+      h('div.row', null, action(L('Done, forget them here', '完成，从本机删除'), async () => {
+        if (!ok.checked) return toast(L('Please write the words down first, then tick the box.', '请先抄下这些词，再打勾。'), true);
+        const c = store().card; delete c.kit; save({ card: c }); go('/me');
+      })))));
 }
 
 /** Amount and note go into the link, so the payer has nothing to type. */
@@ -153,6 +152,7 @@ async function board(card) {
         h('div.row', null, navigator.share ? h('button', { type: 'button', onclick: () => navigator.share({ title: 'Readback', text: L(`Pay ${info.name} on X Layer`, `在 X Layer 上付款给 ${info.name}`), url: link }).catch(() => {}) }, L('Share', '分享')) : null, h('a.button.plain', { href: '/p/' + card.id, 'data-go': '' }, L('See it as a payer', '以付款人身份查看'))),
         h('div', { style: 'margin-top:20px' }, qr(link))),
       cardFace(card.id, info)),
+    mine && card.kit ? paperPanel(card, info) : null,
     h('section', null, h('h2', null, L('Send an invoice', '发送发票')), invoiceMaker(card.id)),
     h('section', null, h('h2', null, L('Payments to you', '付给您的款')), listBox, details(L('They name a payment number and you do not see it', '对方报了付款编号，但您没看到'), finder(card.id))),
     mine && h('section', null,

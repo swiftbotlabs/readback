@@ -43,14 +43,13 @@ const acme = await person('acme', devices['iPhone 13']); await acme.goto(APP + '
 const acmeWallet = newAddr(); await acme.getByLabel('Name').fill('Acme Tools'); await acme.getByLabel('Wallet that gets the money').fill('0x12'); await btn(acme, 'Open my pay link').click();
 check('a bad address is refused', await acme.getByText('This is not a wallet address').isVisible());
 await acme.shot('me-form'); await acme.getByLabel('Wallet that gets the money').fill(acmeWallet); await btn(acme, 'Open my pay link').click();
-const kit = await acme.$$eval('.kit li', (l) => l.map((x) => x.textContent)); check('paper kit has 12 words', kit.length === 12); await acme.shot('me-kit');
-await btn(acme, 'Open the card').click(); check('must tick the box first', await acme.getByText('write the words down first').isVisible());
-await acme.getByLabel('I have written them down').check(); const t0 = Date.now(); await btn(acme, 'Open the card').click();
-await acme.waitForSelector('.pad button'); console.log(`     card open and call ringing after ${((Date.now() - t0) / 1000).toFixed(1)} s`); await acme.shot('me-call');
+const t0 = Date.now(); await acme.waitForSelector('.pad button'); console.log(`     card open and call ringing after ${((Date.now() - t0) / 1000).toFixed(1)} s`); await acme.shot('me-call');
 const w1 = await words(acme, '.call'); const wrong = await acme.$$eval('.pad button', (l) => l.map((x) => x.textContent)); const not = wrong.filter((x) => !w1.includes(x)).slice(0, 3);
 for (const x of not) await acme.locator('.pad').getByRole('button', { name: x, exact: true }).click(); await acme.getByText('Those were not the words').waitFor(); check('wrong words are refused', true);
 for (const x of w1) await acme.locator('.pad').getByRole('button', { name: x, exact: true }).click(); await acme.getByText('are in your wallet').waitFor();
 check('welcome OKB arrived', (await pub.getBalance({ address: acmeWallet })) === 500000000000000n); await acme.shot('me-board');
+await acme.getByText('Show the words').click(); const kit = await acme.$$eval('.kit li', (l) => l.map((x) => x.textContent)); check('paper kit has 12 words', kit.length === 12); await acme.shot('me-kit');
+await btn(acme, 'Done, forget them here').click(); await acme.getByText('write the words down first').waitFor(); check('must tick the box first', true); await acme.getByLabel('I have written them down').check(); await btn(acme, 'Done, forget them here').click(); await acme.waitForFunction(() => !JSON.parse(localStorage.getItem('readback/1')).card.kit && !document.querySelector('.kit')); check('the words are gone from the phone', true);
 const link = await acme.locator('.copy code').first().textContent(); const id = link.match(/\d+$/)[0];
 
 // ---- a stranger pays from a wallet

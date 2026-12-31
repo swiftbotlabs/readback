@@ -22,7 +22,7 @@ const btn = (p, n) => p.getByRole('button', { name: n });
 const fresh = () => privateKeyToAccount('0x' + Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('hex')).address;
 async function card(p, name, tag) {
   await p.goto(APP + '/me'); await p.getByLabel('Name').fill(name); await p.getByLabel('Wallet that gets the money').fill(fresh()); if (tag) await p.snap(tag + '-form');
-  await btn(p, 'Open my pay link').click(); if (tag) await p.snap(tag + '-kit'); await p.getByLabel('I have written them down').check(); await btn(p, 'Open the card').click();
+  await btn(p, 'Open my pay link').click(); 
   await p.waitForSelector('.pad button'); if (tag) await p.snap(tag + '-call', '.call');
   const w = await p.$$eval('.call .tiles .tile', (l) => l.map((x) => x.textContent).slice(0, 3));
   for (const [i, x] of w.entries()) { await p.locator('.pad').getByRole('button', { name: x, exact: true }).click(); if (tag && i === 1) await p.snap(tag + '-say', '.call'); }
