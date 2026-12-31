@@ -1,0 +1,18 @@
+[profile.default]
+src = "src"
+test = "test"
+out = "out"
+libs = ["lib"]
+solc_version = "0.8.28"
+evm_version = "cancun"
+optimizer = true
+optimizer_runs = 800
+via_ir = true
+bytecode_hash = "none"
+fs_permissions = [{ access = "read", path = "./" }]
+[fuzz]
+runs = 256
+[invariant]
+runs = 64
+depth = 60
+fail_on_revert = false
