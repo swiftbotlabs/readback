@@ -57,7 +57,7 @@ input.mono, textarea.mono { font-family: var(--mono); font-size: 15px; }
 .strip.held { border-left-color: var(--held); } .strip.paid { border-left-color: var(--paid); }
 .strip-row { display: grid; grid-template-columns: minmax(130px, 1.1fr) 1.3fr 1.4fr minmax(100px, .8fr) auto; font-size: 15.5px; }
 .cell { padding: 12px 14px; border-right: 1px solid var(--line); overflow-wrap: anywhere; display: flex; align-items: center; min-width: 0; }
-.cell:last-child { border-right: 0; } .cell.amount { font-weight: 700; font-size: 17px; } .cell.who { gap: 0 8px; flex-wrap: wrap; } .cell i { color: var(--soft); font-style: normal; }
+.cell:last-child { border-right: 0; } .cell.amount { font-weight: 700; font-size: 17px; } .cell.who { gap: 0 8px; flex-wrap: wrap; } .cell.when small { display: block; color: var(--soft); } .cell i { color: var(--soft); font-style: normal; }
 .strip-more { border-top: 1px solid var(--line); padding: 16px; }
 .tag { font: 700 13px/1 var(--mono); padding: 7px 9px; border-radius: 5px; background: var(--back); white-space: nowrap; } .tag.held { background: var(--held); } .tag.paid { background: var(--paid); }
 .words { margin: 4px 0 14px; }
